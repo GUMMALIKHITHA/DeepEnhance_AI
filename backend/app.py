@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI, UploadFile, File, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,12 +14,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# ---------------------------------
 # CORS Configuration
-# ---------------------------------
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://deep-enhance-ai.vercel.app",
         "http://localhost:5173",
         "http://localhost:5174",
     ],
@@ -27,9 +27,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ---------------------------------
 # Folder Configuration
-# ---------------------------------
 UPLOAD_FOLDER = "uploads"
 OUTPUT_FOLDER = "outputs"
 
@@ -37,22 +35,20 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
 # Serve output images
-app.mount("/outputs", StaticFiles(directory=OUTPUT_FOLDER), name="outputs")
+app.mount(
+    "/outputs",
+    StaticFiles(directory=OUTPUT_FOLDER),
+    name="outputs"
+)
 
-
-# ---------------------------------
 # Home API
-# ---------------------------------
 @app.get("/")
 def home():
     return {
         "message": "Welcome to DeepEnhance AI 🚀"
     }
 
-
-# ---------------------------------
 # Upload API
-# ---------------------------------
 @app.post("/upload")
 async def upload_image(file: UploadFile = File(...)):
 
@@ -61,22 +57,16 @@ async def upload_image(file: UploadFile = File(...)):
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    return JSONResponse(
-        {
-            "status": "success",
-            "filename": file.filename,
-            "path": file_path
-        }
-    )
+    return JSONResponse({
+        "status": "success",
+        "filename": file.filename,
+        "path": file_path
+    })
 
-
-# ---------------------------------
 # Enhance API
-# ---------------------------------
 @app.post("/enhance")
 async def enhance(request: Request, file: UploadFile = File(...)):
 
-    # Save uploaded image
     upload_path = os.path.join(
         UPLOAD_FOLDER,
         file.filename
@@ -88,10 +78,8 @@ async def enhance(request: Request, file: UploadFile = File(...)):
     # Enhance image
     output_path = enhance_image(upload_path)
 
-    # Get filename
     filename = os.path.basename(output_path)
 
-    # Automatically detect Render or Localhost URL
     base_url = str(request.base_url).rstrip("/")
 
     return {
